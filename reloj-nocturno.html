@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <title>Reloj</title>
+  <style>
+    * {
+      margin: 0; padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      font-family: 'Courier New', Courier, monospace;
+      -webkit-transition: background 0.8s ease;
+      transition: background 0.8s ease;
+    }
+
+    /* ── TEMAS ── */
+    body.night {
+      background: #000;
+      --col-main:       #ff9900;
+      --col-dim:        #cc7700;
+      --col-faint:      #664400;
+      --col-ghost:      #332200;
+      --col-card:       #111;
+      --col-border:     #333;
+      --col-divider:    #1e1e1e;
+      --col-today-txt:  #000;
+      --col-nav-border: #444;
+      --col-line:       #222;
+    }
+
+    body.day {
+      background: #fdf6ec;
+      --col-main:       #b35c00;
+      --col-dim:        #8a4500;
+      --col-faint:      #c8954a;
+      --col-ghost:      #ddc9a8;
+      --col-card:       #fff;
+      --col-border:     #d4b896;
+      --col-divider:    #f0e0cc;
+      --col-today-txt:  #fff;
+      --col-nav-border: #c4a882;
+      --col-line:       #e2cdb0;
+    }
+
+    /* ── LAYOUT HORIZONTAL ── */
+    body {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: row;
+      flex-direction: row;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+    }
+
+    /* ── RELOJ (izquierda) ── */
+    #clock-side {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      padding: 0 36px;
+      -webkit-flex: 0 0 auto;
+      flex: 0 0 auto;
+    }
+
+    .flip-container {
+      display: -webkit-inline-flex;
+      display: inline-flex;
+      -webkit-align-items: center;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .flip-group {
+      display: -webkit-inline-flex;
+      display: inline-flex;
+      gap: 5px;
+    }
+
+    .flip-digit {
+      display: -webkit-inline-flex;
+      display: inline-flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      width: 92px;
+      height: 124px;
+      background: var(--col-card);
+      border: 2px solid var(--col-border);
+      border-radius: 12px;
+      font-size: 102px;
+      font-weight: bold;
+      color: var(--col-main);
+      position: relative;
+      overflow: hidden;
+      line-height: 1;
+      -webkit-font-smoothing: antialiased;
+      -webkit-transition: color 0.8s, background 0.8s, border-color 0.8s;
+      transition: color 0.8s, background 0.8s, border-color 0.8s;
+    }
+
+    /* línea central estilo flip */
+    .flip-digit::after {
+      content: '';
+      position: absolute;
+      left: 0; right: 0;
+      top: 50%; height: 2px;
+      background: var(--col-line);
+      z-index: 2;
+      -webkit-transition: background 0.8s;
+      transition: background 0.8s;
+    }
+
+    .colon {
+      font-size: 90px;
+      font-weight: bold;
+      color: var(--col-main);
+      line-height: 1;
+      margin-bottom: 12px;
+      min-width: 26px;
+      text-align: center;
+      -webkit-animation: blink 1s step-end infinite;
+      animation: blink 1s step-end infinite;
+      -webkit-transition: color 0.8s;
+      transition: color 0.8s;
+    }
+
+    @-webkit-keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.15} }
+    @keyframes blink         { 0%,100%{opacity:1} 50%{opacity:0.15} }
+
+    #date-text {
+      margin-top: 16px;
+      font-size: 14px;
+      color: var(--col-dim);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-align: center;
+      -webkit-transition: color 0.8s;
+      transition: color 0.8s;
+    }
+
+    #mode-badge {
+      margin-top: 8px;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--col-faint);
+      text-transform: uppercase;
+      -webkit-transition: color 0.8s;
+      transition: color 0.8s;
+    }
+
+    /* ── DIVISOR VERTICAL ── */
+    .vdivider {
+      width: 1px;
+      height: 72vh;
+      background: var(--col-line);
+      -webkit-flex: 0 0 auto;
+      flex: 0 0 auto;
+      -webkit-transition: background 0.8s;
+      transition: background 0.8s;
+    }
+
+    /* ── CALENDARIO (derecha) ── */
+    #calendar-side {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-justify-content: center;
+      justify-content: center;
+      padding: 0 30px;
+      -webkit-flex: 0 0 auto;
+      flex: 0 0 auto;
+      width: 310px;
+    }
+
+    .cal-header {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      -webkit-align-items: center;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .cal-month {
+      font-size: 14px;
+      color: var(--col-main);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      -webkit-transition: color 0.8s;
+      transition: color 0.8s;
+    }
+
+    .cal-nav {
+      background: none;
+      border: 1px solid var(--col-nav-border);
+      color: var(--col-main);
+      width: 30px; height: 30px;
+      border-radius: 6px;
+      font-size: 18px;
+      cursor: pointer;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      -webkit-transition: color 0.8s, border-color 0.8s;
+      transition: color 0.8s, border-color 0.8s;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+    }
+
+    .cal-day-name {
+      text-align: center;
+      font-size: 10px;
+      color: var(--col-faint);
+      padding: 3px 0;
+      letter-spacing: 1px;
+      -webkit-transition: color 0.8s;
+      transition: color 0.8s;
+    }
+
+    .cal-day {
+      text-align: center;
+      font-size: 14px;
+      color: var(--col-dim);
+      border-radius: 6px;
+      min-height: 34px;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      -webkit-transition: color 0.8s, background 0.8s;
+      transition: color 0.8s, background 0.8s;
+    }
+
+    .cal-day.today {
+      background: var(--col-main);
+      color: var(--col-today-txt);
+      font-weight: bold;
+      font-size: 15px;
+      border-radius: 8px;
+    }
+
+    .cal-day.other-month {
+      color: var(--col-ghost);
+    }
+
+    /* ── BOTÓN MODO NOCTURNO ── */
+    #toggle-btn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 100;
+      background: none;
+      border: 1px solid var(--col-nav-border);
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      -webkit-transition: border-color 0.8s, background 0.3s;
+      transition: border-color 0.8s, background 0.3s;
+      padding: 0;
+    }
+
+    #toggle-btn:active {
+      background: var(--col-card);
+    }
+
+    #toggle-btn.manual-override {
+      border-style: dashed;
+    }
+
+    #icon-moon, #icon-sun {
+      position: absolute;
+      -webkit-transition: opacity 0.5s ease;
+      transition: opacity 0.5s ease;
+    }
+
+    body.night #icon-moon { opacity: 1; }
+    body.night #icon-sun  { opacity: 0; }
+    body.day   #icon-moon { opacity: 0; }
+    body.day   #icon-sun  { opacity: 1; }
+
+    /* ── RESPONSIVE ── */
+
+    /* iPad Air 2 landscape 1024×768 */
+    @media (max-width: 1080px) {
+      .flip-digit    { width: 80px; height: 108px; font-size: 88px; }
+      .colon         { font-size: 76px; min-width: 20px; }
+      #clock-side    { padding: 0 24px; }
+      #calendar-side { width: 285px; padding: 0 20px; }
+    }
+
+    @media (max-width: 860px) {
+      .flip-digit    { width: 68px; height: 92px; font-size: 74px; }
+      .colon         { font-size: 62px; min-width: 16px; }
+      #clock-side    { padding: 0 16px; }
+      #calendar-side { width: 255px; padding: 0 14px; }
+      .cal-day       { font-size: 13px; min-height: 30px; }
+    }
+
+    /* Portrait */
+    @media (orientation: portrait) and (max-width: 800px) {
+      body {
+        -webkit-flex-direction: column;
+        flex-direction: column;
+      }
+      .vdivider      { width: 76%; height: 1px; margin: 4px 0; }
+      #clock-side    { padding: 24px 0 16px; }
+      #calendar-side { width: 100%; max-width: 370px; padding: 16px 16px 0; }
+      .flip-digit    { width: 72px; height: 98px; font-size: 80px; }
+      .colon         { font-size: 68px; }
+    }
+  </style>
+</head>
+<body class="night">
+
+  <!-- BOTÓN MODO -->
+  <button id="toggle-btn" title="Alternar modo día / noche">
+
+    <!-- luna menguante minimalista -->
+    <svg id="icon-moon" width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M17 11.5C17 15.09 14.09 18 10.5 18C6.91 18 4 15.09 4 11.5C4 7.91 6.91 5 10.5 5C10.84 5 11.17 5.03 11.5 5.07C9.6 6.15 8.3 8.18 8.3 10.5C8.3 13.98 11.02 16.7 14.5 16.7C15.76 16.7 16.93 16.32 17.9 15.67C17.31 14.43 17 13.01 17 11.5Z" fill="#ff9900"/>
+    </svg>
+
+    <!-- sol minimalista -->
+    <svg id="icon-sun" width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="11" cy="11" r="4" fill="#b35c00"/>
+      <line x1="11" y1="2"  x2="11" y2="4.5"  stroke="#b35c00" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="11" y1="17.5" x2="11" y2="20" stroke="#b35c00" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="2"  y1="11" x2="4.5"  y2="11" stroke="#b35c00" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="17.5" y1="11" x2="20" y2="11" stroke="#b35c00" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="4.4"  y1="4.4"  x2="6.15" y2="6.15" stroke="#b35c00" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="15.85" y1="15.85" x2="17.6" y2="17.6" stroke="#b35c00" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="17.6" y1="4.4"  x2="15.85" y2="6.15" stroke="#b35c00" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="6.15" y1="15.85" x2="4.4"  y2="17.6" stroke="#b35c00" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
+
+  </button>
+
+  <!-- RELOJ -->
+  <div id="clock-side">
+    <div class="flip-container">
+      <div class="flip-group">
+        <div class="flip-digit" id="h1">0</div>
+        <div class="flip-digit" id="h2">0</div>
+      </div>
+      <div class="colon">:</div>
+      <div class="flip-group">
+        <div class="flip-digit" id="m1">0</div>
+        <div class="flip-digit" id="m2">0</div>
+      </div>
+    </div>
+    <div id="date-text"></div>
+    <div id="mode-badge"></div>
+  </div>
+
+  <!-- DIVISOR VERTICAL -->
+  <div class="vdivider"></div>
+
+  <!-- CALENDARIO -->
+  <div id="calendar-side">
+    <div class="cal-header">
+      <button class="cal-nav" id="prev-month">&#8249;</button>
+      <div class="cal-month" id="cal-month-label"></div>
+      <button class="cal-nav" id="next-month">&#8250;</button>
+    </div>
+    <div class="cal-grid" id="cal-day-names"></div>
+    <div style="height: 5px;"></div>
+    <div class="cal-grid" id="cal-days"></div>
+  </div>
+
+  <script>
+    var DAYS_SHORT = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+    var DAYS_FULL  = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+    var MONTHS     = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+    var DAY_START   = 7;
+    var NIGHT_START = 20;
+
+    var viewYear, viewMonth;
+    var manualOverride = null; /* null = automático | 'day' | 'night' */
+
+    function isDayAuto(h) {
+      return h >= DAY_START && h < NIGHT_START;
+    }
+
+    function currentMode(h) {
+      if (manualOverride !== null) return manualOverride;
+      return isDayAuto(h) ? 'day' : 'night';
+    }
+
+    function applyTheme(h) {
+      var body  = document.body;
+      var badge = document.getElementById('mode-badge');
+      var btn   = document.getElementById('toggle-btn');
+      var mode  = currentMode(h);
+
+      if (body.className !== mode) body.className = mode;
+
+      if (btn) {
+        if (manualOverride !== null) {
+          btn.className = 'manual-override';
+        } else {
+          btn.className = '';
+        }
+      }
+
+      if (badge) {
+        if (mode === 'day') {
+          badge.textContent = manualOverride ? '— modo día (manual) —' : '— modo día  07:00 – 20:00 —';
+        } else {
+          badge.textContent = manualOverride ? '— modo noche (manual) —' : '— modo noche  20:00 – 07:00 —';
+        }
+      }
+    }
+
+    function setDigit(id, val) {
+      var el = document.getElementById(id);
+      if (el && el.textContent !== val) el.textContent = val;
+    }
+
+    function tick() {
+      var now = new Date();
+      var h   = now.getHours();
+      var m   = now.getMinutes();
+
+      var hh = (h < 10 ? '0' : '') + h;
+      var mm = (m < 10 ? '0' : '') + m;
+
+      setDigit('h1', hh[0]);
+      setDigit('h2', hh[1]);
+      setDigit('m1', mm[0]);
+      setDigit('m2', mm[1]);
+
+      var dateEl = document.getElementById('date-text');
+      if (dateEl) {
+        dateEl.textContent =
+          DAYS_FULL[now.getDay()] + '  ' +
+          now.getDate() + ' ' +
+          MONTHS[now.getMonth()] + ' ' +
+          now.getFullYear();
+      }
+
+      applyTheme(h);
+    }
+
+    function renderDayNames() {
+      var cont = document.getElementById('cal-day-names');
+      if (!cont) return;
+      cont.innerHTML = '';
+      for (var i = 0; i < DAYS_SHORT.length; i++) {
+        var div = document.createElement('div');
+        div.className   = 'cal-day-name';
+        div.textContent = DAYS_SHORT[i];
+        cont.appendChild(div);
+      }
+    }
+
+    function renderCal() {
+      var label = document.getElementById('cal-month-label');
+      if (label) label.textContent = MONTHS[viewMonth] + ' ' + viewYear;
+
+      var cont = document.getElementById('cal-days');
+      if (!cont) return;
+      cont.innerHTML = '';
+
+      var firstDay    = new Date(viewYear, viewMonth, 1).getDay();
+      var daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      var daysInPrev  = new Date(viewYear, viewMonth, 0).getDate();
+      var t  = new Date();
+      var tY = t.getFullYear(), tM = t.getMonth(), tD = t.getDate();
+
+      /* días del mes anterior (relleno) */
+      for (var i = 0; i < firstDay; i++) {
+        var div = document.createElement('div');
+        div.className   = 'cal-day other-month';
+        div.textContent = daysInPrev - firstDay + 1 + i;
+        cont.appendChild(div);
+      }
+
+      /* días del mes actual */
+      for (var d = 1; d <= daysInMonth; d++) {
+        var div     = document.createElement('div');
+        var isToday = (viewYear === tY && viewMonth === tM && d === tD);
+        div.className   = 'cal-day' + (isToday ? ' today' : '');
+        div.textContent = d;
+        cont.appendChild(div);
+      }
+
+      /* relleno siguiente mes */
+      var total = firstDay + daysInMonth;
+      var rem   = total % 7 === 0 ? 0 : 7 - (total % 7);
+      for (var j = 1; j <= rem; j++) {
+        var div = document.createElement('div');
+        div.className   = 'cal-day other-month';
+        div.textContent = j;
+        cont.appendChild(div);
+      }
+    }
+
+    function init() {
+      viewYear  = new Date().getFullYear();
+      viewMonth = new Date().getMonth();
+      renderDayNames();
+      renderCal();
+      tick();
+      setInterval(tick, 1000);
+
+      var btn = document.getElementById('toggle-btn');
+      if (btn) {
+        btn.addEventListener('click', function () {
+          var h    = new Date().getHours();
+          var auto = isDayAuto(h) ? 'day' : 'night';
+          var cur  = currentMode(h);
+
+          if (cur === 'night') {
+            /* pasar a día */
+            manualOverride = (auto === 'day') ? null : 'day';
+          } else {
+            /* pasar a noche */
+            manualOverride = (auto === 'night') ? null : 'night';
+          }
+          applyTheme(h);
+        });
+      }
+    }
+
+    document.getElementById('prev-month').addEventListener('click', function () {
+      viewMonth--;
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      renderCal();
+    });
+
+    document.getElementById('next-month').addEventListener('click', function () {
+      viewMonth++;
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      renderCal();
+    });
+
+    init();
+  </script>
+
+</body>
+</html>
